@@ -1,5 +1,0 @@
-CompileFlags:
-  Add:
-    - -I../src/
-    - -xc
-    - -Wall
