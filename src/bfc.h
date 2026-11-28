@@ -32,6 +32,7 @@ typedef struct InstructionNode_s
 } InstructionNode;
 
 extern const char *program;
+extern const char *inputFile;
 
 InstructionNode *parse(char *buf);
 

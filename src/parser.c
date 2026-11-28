@@ -4,107 +4,111 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-static InstructionInfo getInfo(char c)
+static bool _success;
+
+static InstructionNode *_rootNode = NULL;
+static InstructionNode *_lastNode = NULL;
+static InstructionNode *_currentNode = NULL;
+
+static char *_cursor = NULL;
+
+static InstructionInfo _getInfo(char c)
 {
-    static InstructionInfo instructionInfoTable[256] = {
+    static InstructionInfo _instructionInfoTable[256] = {
         ['+'] = { .kind = INSTRUCTION_ADD, .val.increment = 1 },
         ['-'] = { .kind = INSTRUCTION_ADD, .val.increment = -1 },
         [','] = { .kind = INSTRUCTION_IN },
         ['.'] = { .kind = INSTRUCTION_OUT },
     };
 
-    return instructionInfoTable[(uint8_t)c];
+    return _instructionInfoTable[(uint8_t)c];
 }
 
-static InstructionNode *parseLoop(char **buf, InstructionNode *oLastNode)
+static void _parseLoop(void)
 {
-    bool success = false;
-    InstructionNode *rootNode = malloc(sizeof(InstructionNode));
-    rootNode->info.kind = INSTRUCTION_LOOP;
-    InstructionNode *currentNode = NULL;
-    InstructionNode *lastNode = rootNode;
-    char *c = *buf;
-    char *start = *buf;
-    while (*c != '\0')
+    bool loopSuccess = false;
+    InstructionNode *loopRootNode = malloc(sizeof(InstructionNode));
+    loopRootNode->info.kind = INSTRUCTION_LOOP;
+    if (_lastNode)
     {
-        if (*c == '[')
+        _lastNode->next = loopRootNode;
+        _lastNode = loopRootNode;
+    }
+
+    char *start = _cursor;
+    while (*_cursor != '\0')
+    {
+        if (*_cursor == '[')
         {
-            c++;
-            lastNode = parseLoop(&c, lastNode);
+            _cursor++;
+            _parseLoop();
             continue;
-        } else if (*c == ']')
-        {
-            c++;
-            success = true;
+        } else if (*_cursor == ']'){
+            _cursor++;
+            loopSuccess = true;
             break;
         }
 
-        InstructionInfo info = getInfo(*c);
+        InstructionInfo info = _getInfo(*_cursor);
         if (info.kind == 0)
         {
-            c++; // :)
+            _cursor++;
             continue;
         }
 
-        currentNode = malloc(sizeof(InstructionNode));
-        currentNode->info = info;
-        if (!rootNode)
-            rootNode = currentNode;
-        else
-            lastNode->next = currentNode;
+        _currentNode = malloc(sizeof(InstructionNode));
+        _currentNode->info = info;
+        if (_lastNode)
+            _lastNode->next = _currentNode;
 
-        lastNode = currentNode;
-        c++; // :)
+        _lastNode = _currentNode;
+        _cursor++;
     }
 
-    rootNode->info.val.loopLength = (uintptr_t)c - (uintptr_t)start;
-    if (oLastNode)
-        oLastNode->next = rootNode;
-
-    *buf = c;
-    if (success != true)
-        ERR("unmatched [");
-
-    return currentNode;
+    loopRootNode->info.val.loopLength = (uintptr_t)_cursor - (uintptr_t)start;
+    if (loopSuccess != true)
+    {
+        ERR_FMT("%s: unmatched [\n", inputFile);
+        _success = false;
+    }
 }
 
 InstructionNode *parse(char *buf)
 {
-    InstructionNode *rootNode = NULL;
-    InstructionNode *currentNode = NULL;
-    InstructionNode *lastNode = NULL;
-    char *c = buf;
-    while (*c != '\0')
+    _success = true;
+    _cursor = buf;
+    while (*_cursor != '\0')
     {
-        if (*c == '[')
+        if (*_cursor == '[')
         {
-            c++;
-            lastNode = parseLoop(&c, lastNode);
+            _cursor++;
+            _parseLoop();
             continue;
-        } else if (*c == ']')
+        } else if (*_cursor == ']')
         {
-            ERR("unmatched ]");
-            c++;
+            ERR_FMT("%s: unmatched ]\n", inputFile);
+            _success = false;
+            _cursor++;
             continue;
         }
 
-        InstructionInfo info = getInfo(*c);
+        InstructionInfo info = _getInfo(*_cursor);
         if (info.kind == 0)
         {
-            c++; // :)
+            _cursor++;
             continue;
         }
 
-        currentNode = malloc(sizeof(InstructionNode));
-        currentNode->info = info;
-        if (!rootNode)
-            rootNode = currentNode;
+        _currentNode = malloc(sizeof(InstructionNode));
+        _currentNode->info = info;
+        if (!_rootNode)
+            _rootNode = _currentNode;
         else
-            lastNode->next = currentNode;
+            _lastNode->next = _currentNode;
 
-        lastNode = currentNode;
-        c++; // :)
+        _lastNode = _currentNode;
+        _cursor++;
     }
 
-    return rootNode;
+    return _success == true ? _rootNode : NULL;
 }
