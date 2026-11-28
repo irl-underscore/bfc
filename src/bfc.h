@@ -2,8 +2,14 @@
 #define BFC_H
 #include <stdint.h>
 
+#define PROGRAM_NAME "bfc"
+
 #define ERR_FMT(msg, ...) fprintf(stderr, "%s: " msg, program, __VA_ARGS__)
 #define ERR(msg) fprintf(stderr, "%s: %s", program, msg)
+
+/*
+ * parser.c
+ */
 
 typedef enum InstructionKind_e
 {

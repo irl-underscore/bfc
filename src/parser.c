@@ -17,6 +17,8 @@ static InstructionInfo _getInfo(char c)
     static InstructionInfo _instructionInfoTable[256] = {
         ['+'] = { .kind = INSTRUCTION_ADD, .val.increment = 1 },
         ['-'] = { .kind = INSTRUCTION_ADD, .val.increment = -1 },
+        ['>'] = { .kind = INSTRCUTION_SHIFT, .val.increment = 1 },
+        ['<'] = { .kind = INSTRCUTION_SHIFT, .val.increment = -1 },
         [','] = { .kind = INSTRUCTION_IN },
         ['.'] = { .kind = INSTRUCTION_OUT },
     };
